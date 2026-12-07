@@ -1,0 +1,59 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analisis Risiko Kredit</title>
+<style>
+:root{--ink:#13211c;--mut:#5b6b65;--bg:#f4f6f5;--card:#fff;--acc:#0f6b4f;--line:#dde4e1}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+nav{position:sticky;top:0;background:var(--ink);padding:10px 16px;display:flex;gap:16px;overflow-x:auto;white-space:nowrap;z-index:2}
+nav a{color:#fff;text-decoration:none;font-size:14px}main,header div{max-width:920px;margin:auto;padding:0 16px}
+header{background:var(--acc);color:#fff;padding:48px 0}h1{font-size:clamp(28px,5vw,42px);margin:0;line-height:1.2}
+section{padding-top:44px}h2{border-bottom:2px solid var(--acc);padding-bottom:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0;min-width:0}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.kpi .card{margin:0}.kpi b{display:block;font-size:24px;color:var(--acc)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:7px;border-bottom:1px solid var(--line)}
+.code{position:relative}pre{background:#10201a;color:#dcefe7;padding:44px 14px 14px;border-radius:8px;overflow-x:auto;font-size:13px}
+button{position:absolute;top:8px;right:8px;background:#fff;border:0;border-radius:6px;padding:5px 12px;cursor:pointer}
+.row{display:grid;grid-template-columns:minmax(90px,180px) 1fr 64px;gap:8px;align-items:center;font-size:13px;margin:6px 0}.bar{height:16px;background:var(--acc);border-radius:0 4px 4px 0}
+footer{text-align:center;color:var(--mut);padding:40px 16px}
+@media(max-width:600px){.row{grid-template-columns:1fr 60px}.row>span:first-child{grid-column:1/-1}}
+</style></head><body>
+<nav><a href="#latar">Latar Belakang</a><a href="#data">Dataset</a><a href="#import">Import</a><a href="#cek">Cek Kualitas</a><a href="#bersih">Pembersihan</a><a href="#hitung">Perhitungan</a><a href="#analisis">Analisis</a><a href="#simpul">Kesimpulan</a><a href="#tentang">Tentang</a></nav>
+<header><div><h1>Analisis Risiko Kredit: Peminjam Mana yang Berisiko Gagal Bayar?</h1><p>Project end-to-end dengan SQL (MariaDB): dari CSV mentah sampai rekomendasi.</p></div></header>
+<main>
+<section><div class="kpi" id="kpi"></div></section>
+<section id="latar"><h2>1. Latar Belakang</h2><p>Pemberi pinjaman perlu menekan kredit macet tanpa menolak peminjam yang baik. Project ini menjawab: seberapa besar tingkat gagal bayar, faktor apa yang berkaitan dengannya, dan segmen mana yang perlu diperiksa lebih ketat?</p><p><b>Alur:</b> CSV mentah → import → cek kualitas → pembersihan → perhitungan → analisis → rekomendasi.</p></section>
+<section id="data"><h2>2. Dataset</h2><p>Sumber: <a href="https://www.kaggle.com/datasets/laotse/credit-risk-dataset">Credit Risk Dataset (laotse), Kaggle</a>. 32.581 baris, 12 kolom. Mata uang dan periode data tidak tercantum di file, sehingga nominal ditampilkan tanpa simbol mata uang.</p>
+<div class="card scroll"><table><tr><th>Kolom</th><th>Arti</th></tr>
+<tr><td>person_age</td><td>Umur peminjam</td></tr><tr><td>person_income</td><td>Penghasilan tahunan</td></tr><tr><td>person_home_ownership</td><td>Status tempat tinggal</td></tr><tr><td>person_emp_length</td><td>Lama bekerja (tahun)</td></tr><tr><td>loan_intent</td><td>Tujuan pinjaman</td></tr><tr><td>loan_grade</td><td>Grade pinjaman (A sampai G)</td></tr><tr><td>loan_amnt</td><td>Jumlah pinjaman</td></tr><tr><td>loan_int_rate</td><td>Suku bunga (%)</td></tr><tr><td>loan_status</td><td>1 = gagal bayar, 0 = tidak</td></tr><tr><td>loan_percent_income</td><td>Rasio pinjaman terhadap penghasilan</td></tr><tr><td>cb_person_default_on_file</td><td>Pernah gagal bayar (Y/N)</td></tr><tr><td>cb_person_cred_hist_length</td><td>Panjang riwayat kredit (tahun)</td></tr></table></div></section>
+<section id="import"><h2>3. Import ke MariaDB</h2><p>Kolom kosong diubah menjadi NULL saat dimuat, dan karakter akhir baris Windows dibuang.</p><div data-q="01_import"></div></section>
+<section id="cek"><h2>4. Cek Kualitas Data</h2><p>Sebelum menghitung, data diperiksa: nilai kosong, duplikat, dan nilai yang tidak masuk akal.</p><div data-q="02_cek_kualitas"></div></section>
+<section id="bersih"><h2>5. Pembersihan</h2><div class="card scroll"><table><tr><th>Masalah</th><th>Tindakan</th><th>Alasan</th></tr>
+<tr><td>165 baris duplikat identik</td><td>Dihapus (DISTINCT)</td><td>Diasumsikan salah input. Tanpa ID peminjam, hal ini tidak bisa dipastikan.</td></tr>
+<tr><td>5 baris umur di atas 100</td><td>Dihapus</td><td>Tidak wajar</td></tr><tr><td>2 baris lama kerja melebihi umur − 14</td><td>Dihapus</td><td>Mustahil</td></tr>
+<tr><td>Lama kerja dan bunga kosong</td><td>Dibiarkan NULL</td><td>Tidak mengarang nilai. AVG otomatis mengabaikan NULL.</td></tr></table></div><div data-q="03_pembersihan"></div></section>
+<section id="hitung"><h2>6. Rumus Perhitungan</h2><div class="card"><p><b>Default rate</b> = jumlah gagal bayar ÷ jumlah pinjaman × 100%</p><p><b>Default berbasis nilai</b> = total pinjaman gagal bayar ÷ total pinjaman × 100%</p><p><b>Rasio pinjaman</b> = jumlah pinjaman ÷ penghasilan tahunan</p><p><b>Porsi default segmen</b> = gagal bayar di segmen ÷ seluruh gagal bayar × 100%</p></div></section>
+<section id="analisis"><h2>7. Analisis</h2><div data-q="04_analisis"></div></section>
+<section id="simpul"><h2>8. Kesimpulan dan Rekomendasi</h2><div class="card"><h3>Temuan</h3><ul>
+<li>Default rate keseluruhan 21,87%, sedangkan berdasarkan nilai pinjaman 24,75%.</li>
+<li>Default rate melonjak dari 20,76% (grade C) ke 59,05% (grade D).</li>
+<li>Rasio pinjaman 30% - &lt;40% memiliki default rate 64,17%, dibanding 21,43% pada 20% - &lt;30%.</li>
+<li>Penyewa (31,61%) jauh lebih tinggi daripada pemilik rumah (7,49%).</li>
+<li>Segmen risiko tinggi mencakup 8.136 dari 32.409 pinjaman, tetapi menyumbang 71,2% kasus gagal bayar.</li></ul>
+<h3>Rekomendasi</h3><ul><li>Terapkan pemeriksaan tambahan untuk grade D sampai G atau rasio pinjaman 30% ke atas.</li><li>Uji batas plafon di bawah 30% dari penghasilan tahunan.</li><li>Pantau segmen risiko sedang secara berkala.</li></ul>
+<h3>Keterbatasan</h3><ul><li>Hubungan yang terlihat bukan bukti sebab-akibat.</li><li>Aturan segmen dibuat setelah melihat data yang sama dan belum diuji pada data baru.</li><li>Grade dan bunga mungkin sudah mencerminkan penilaian risiko pemberi pinjaman.</li><li>Dataset publik ini tidak mewakili pasar tertentu, termasuk Indonesia.</li></ul></div></section>
+<section id="tentang"><h2>Tentang Saya</h2><div class="card"><p><b>[Nama Kamu]</b></p><p>[Ringkasan profil singkat]</p><p>[Email] · [LinkedIn] · [GitHub]</p></div></section>
+</main><footer>Dibuat dengan MariaDB, HTML, dan JavaScript.</footer>
+<script src="results.js"></script><script>
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const fmt=(v,k)=>v==='NULL'?'-':/^-?\d+(\.\d+)?$/.test(v)&&k!=='peringkat'?Number(v).toLocaleString('id-ID'):v;
+const label={jumlah_pinjaman:'Jumlah pinjaman',total_pinjaman:'Total nilai pinjaman',gagal_bayar:'Kasus gagal bayar',default_rate_persen:'Default rate (%)',nilai_default_persen:'Default berbasis nilai (%)'};
+const k=HASIL['04_analisis'][0];k.kolom.forEach((c,i)=>{const d=el('div',label[c],'card');d.prepend(el('b',fmt(k.baris[0][i],c)));document.getElementById('kpi').append(d)});
+document.querySelectorAll('[data-q]').forEach(box=>HASIL[box.dataset.q].forEach(b=>{
+ const card=el('div',null,'card');card.append(el('h3',b.judul));
+ if(b.baris){const j=b.kolom.indexOf('default_rate_persen');
+  if(j>=0&&b.baris.length>1)b.baris.forEach(r=>{const w=el('div',null,'row'),t=el('div'),bar=el('div',null,'bar');bar.style.width=r[j]+'%';t.append(bar);w.append(el('span',r[b.kolom[0]==='peringkat'?1:0]),t,el('span',fmt(r[j])+'%'));card.append(w)});
+  const s=el('div',null,'scroll'),tb=el('table'),h=el('tr');b.kolom.forEach(c=>h.append(el('th',c.replaceAll('_',' '))));tb.append(h);
+  b.baris.forEach(r=>{const tr=el('tr');r.forEach((v,i)=>tr.append(el('td',fmt(v,b.kolom[i]))));tb.append(tr)});s.append(tb);card.append(s)}
+ const c=el('div',null,'code'),btn=el('button','Salin');c.append(el('pre',b.sql),btn);
+ btn.onclick=async()=>{try{await navigator.clipboard.writeText(b.sql)}catch(e){const a=el('textarea',b.sql);document.body.append(a);a.select();document.execCommand('copy');a.remove()}btn.textContent='Tersalin';setTimeout(()=>btn.textContent='Salin',1500)};
+ card.append(c);box.append(card)}));
+</script></body></html>
